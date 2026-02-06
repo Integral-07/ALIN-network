@@ -35,6 +35,15 @@ const typeColor = computed(() => {
 // })
 
 const pipelineStages = ['RECV', 'DECRYPT', 'ROUTE', 'FORWARD', 'SEND']
+
+// Format hex string with spaces for readability
+function formatHex(hex: string): string {
+  if (!hex) return ''
+  // Insert space every 2 characters and limit to first 48 chars (24 bytes)
+  const truncated = hex.substring(0, 48)
+  const formatted = truncated.replace(/(.{2})/g, '$1 ').trim()
+  return truncated.length < hex.length ? formatted + '...' : formatted
+}
 </script>
 
 <template>
@@ -116,6 +125,18 @@ const pipelineStages = ['RECV', 'DECRYPT', 'ROUTE', 'FORWARD', 'SEND']
         <div v-if="node.lastLatency > 0" class="flex justify-between">
           <span class="text-gray-500">Latency:</span>
           <span class="text-[--color-primary]">{{ node.lastLatency.toFixed(1) }}ms</span>
+        </div>
+      </div>
+
+      <!-- Last Received Payload -->
+      <div v-if="node.lastPayload" class="space-y-1">
+        <div class="text-gray-500 border-b border-[--color-border] pb-0.5">
+          Last Payload ({{ node.lastPayloadSize }}B)
+        </div>
+        <div class="bg-black/50 p-1.5 rounded font-mono text-[9px] leading-tight overflow-hidden">
+          <div class="text-[--color-secondary] break-all">
+            {{ formatHex(node.lastPayload) }}
+          </div>
         </div>
       </div>
     </div>

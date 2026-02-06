@@ -24,14 +24,15 @@ const (
 
 // Event represents a node event for SSE streaming
 type Event struct {
-	Type      EventType `json:"type"`
-	Timestamp time.Time `json:"timestamp"`
-	NodeID    string    `json:"node_id"`
-	NodeType  string    `json:"node_type"`
-	CircuitID string    `json:"circuit_id,omitempty"`
-	Details   string    `json:"details"`
-	Duration  int64     `json:"duration_us,omitempty"` // microseconds
-	Size      int       `json:"size,omitempty"`
+	Type           EventType `json:"type"`
+	Timestamp      time.Time `json:"timestamp"`
+	NodeID         string    `json:"node_id"`
+	NodeType       string    `json:"node_type"`
+	CircuitID      string    `json:"circuit_id,omitempty"`
+	Details        string    `json:"details"`
+	Duration       int64     `json:"duration_us,omitempty"` // microseconds
+	Size           int       `json:"size,omitempty"`
+	PayloadPreview string    `json:"payload_preview,omitempty"` // First 32 bytes in hex
 }
 
 // MetricsEvent contains node metrics
@@ -196,4 +197,18 @@ func max(a, b uint64) uint64 {
 		return a
 	}
 	return b
+}
+
+// PayloadPreview generates a hex preview of the first N bytes
+func PayloadPreview(data []byte, maxBytes int) string {
+	if len(data) == 0 {
+		return ""
+	}
+	if maxBytes <= 0 {
+		maxBytes = 32
+	}
+	if len(data) > maxBytes {
+		data = data[:maxBytes]
+	}
+	return fmt.Sprintf("%x", data)
 }

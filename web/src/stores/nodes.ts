@@ -78,6 +78,8 @@ export const useNodesStore = defineStore('nodes', () => {
           cellsIn: existing?.cellsIn || 0,
           cellsOut: existing?.cellsOut || 0,
           lastLatency: existing?.lastLatency || 0,
+          lastPayload: existing?.lastPayload || '',
+          lastPayloadSize: existing?.lastPayloadSize || 0,
         })
       })
       nodeOrder.value = newOrder
@@ -107,6 +109,8 @@ export const useNodesStore = defineStore('nodes', () => {
         cellsIn: 0,
         cellsOut: 0,
         lastLatency: 0,
+        lastPayload: '',
+        lastPayloadSize: 0,
       }
       nodes.value.set(id, node)
       if (!nodeOrder.value.includes(id)) {
@@ -144,6 +148,15 @@ export const useNodesStore = defineStore('nodes', () => {
     }
   }
 
+  function updateNodePayload(nodeId: string, payload: string, size: number) {
+    const id = nodeId.toLowerCase()
+    const node = nodes.value.get(id)
+    if (node) {
+      node.lastPayload = payload
+      node.lastPayloadSize = size
+    }
+  }
+
   return {
     nodes,
     nodeOrder,
@@ -159,5 +172,6 @@ export const useNodesStore = defineStore('nodes', () => {
     updateNodeMetrics,
     incrementCellsIn,
     incrementCellsOut,
+    updateNodePayload,
   }
 })

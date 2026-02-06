@@ -17,6 +17,8 @@ export interface NodeStatus {
   cellsIn: number
   cellsOut: number
   lastLatency: number
+  lastPayload: string  // Last received payload preview (hex)
+  lastPayloadSize: number
 }
 
 // SSE Event types
@@ -31,6 +33,7 @@ export interface SSEEvent {
   details: string
   duration_us?: number
   size?: number
+  payload_preview?: string
 }
 
 export interface LogEntry {

@@ -114,7 +114,7 @@ func buildRoute(nodes []*crypto.NodeInfo, numHops int) ([]*crypto.NodeInfo, erro
 		numHops = 1
 	}
 
-	// Categorize nodes
+	// Categorize nodes by type
 	var entries, relays, exits []*crypto.NodeInfo
 	for _, n := range nodes {
 		switch n.NodeType {
@@ -127,14 +127,21 @@ func buildRoute(nodes []*crypto.NodeInfo, numHops int) ([]*crypto.NodeInfo, erro
 		}
 	}
 
-	// Need at least one exit
+	// Validate we have required node types
 	if len(exits) == 0 {
-		// If no dedicated exit, use any node as exit
-		if len(nodes) > 0 {
-			exits = nodes
-		} else {
-			return nil, fmt.Errorf("no exit nodes available")
-		}
+		return nil, fmt.Errorf("no exit nodes available")
+	}
+	if numHops >= 2 && len(entries) == 0 {
+		return nil, fmt.Errorf("no entry nodes available")
+	}
+
+	// Calculate required number of relays (middle hops)
+	requiredRelays := 0
+	if numHops >= 3 {
+		requiredRelays = numHops - 2 // exclude entry and exit
+	}
+	if requiredRelays > len(relays) {
+		return nil, fmt.Errorf("not enough relay nodes: need %d, have %d", requiredRelays, len(relays))
 	}
 
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
@@ -142,40 +149,29 @@ func buildRoute(nodes []*crypto.NodeInfo, numHops int) ([]*crypto.NodeInfo, erro
 	route := make([]*crypto.NodeInfo, 0, numHops)
 
 	if numHops == 1 {
-		// Single hop - just use exit
+		// Single hop: exit only
 		route = append(route, exits[r.Intn(len(exits))])
 	} else if numHops == 2 {
-		// Two hops - entry + exit
-		if len(entries) > 0 {
-			route = append(route, entries[r.Intn(len(entries))])
-		} else if len(relays) > 0 {
-			route = append(route, relays[r.Intn(len(relays))])
-		} else {
-			route = append(route, exits[r.Intn(len(exits))])
-		}
+		// Two hops: entry -> exit
+		route = append(route, entries[r.Intn(len(entries))])
 		route = append(route, exits[r.Intn(len(exits))])
 	} else {
-		// Three or more hops
-		// Entry
-		if len(entries) > 0 {
-			route = append(route, entries[r.Intn(len(entries))])
-		} else {
-			route = append(route, nodes[r.Intn(len(nodes))])
+		// Three+ hops: entry -> relay(s) -> exit
+		// First hop: entry only
+		route = append(route, entries[r.Intn(len(entries))])
+
+		// Middle hops: relay only (no duplicates)
+		// Shuffle relays and pick first N
+		shuffledRelays := make([]*crypto.NodeInfo, len(relays))
+		copy(shuffledRelays, relays)
+		r.Shuffle(len(shuffledRelays), func(i, j int) {
+			shuffledRelays[i], shuffledRelays[j] = shuffledRelays[j], shuffledRelays[i]
+		})
+		for i := 0; i < requiredRelays; i++ {
+			route = append(route, shuffledRelays[i])
 		}
 
-		// Middle relays
-		available := make([]*crypto.NodeInfo, 0, len(relays)+len(entries))
-		available = append(available, relays...)
-		available = append(available, entries...)
-		if len(available) == 0 {
-			available = nodes
-		}
-
-		for i := 1; i < numHops-1; i++ {
-			route = append(route, available[r.Intn(len(available))])
-		}
-
-		// Exit
+		// Last hop: exit only
 		route = append(route, exits[r.Intn(len(exits))])
 	}
 

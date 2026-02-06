@@ -113,6 +113,10 @@ export function useSSE() {
     // Update cell counts
     if (event.type === 'RECV') {
       nodesStore.incrementCellsIn(event.node_id)
+      // Update payload preview if available
+      if (event.payload_preview) {
+        nodesStore.updateNodePayload(event.node_id, event.payload_preview, event.size || 0)
+      }
     } else if (event.type === 'SEND' || event.type === 'FORWARD') {
       nodesStore.incrementCellsOut(event.node_id)
     }

@@ -258,12 +258,13 @@ func (n *Node) handleConnection(conn net.Conn) {
 		log.Printf("[%s] RECV Cell{%s, %s} %dB from %s",
 			n.config.ID, cell.Type, cell.CircuitID.Short(), len(cell.Payload), remoteAddr)
 
-		// Emit RECV event
+		// Emit RECV event with payload preview
 		n.events.Publish(Event{
-			Type:      EventRecv,
-			CircuitID: cell.CircuitID.Short(),
-			Details:   fmt.Sprintf("Cell{%s} from %s", cell.Type, remoteAddr),
-			Size:      len(cell.Payload),
+			Type:           EventRecv,
+			CircuitID:      cell.CircuitID.Short(),
+			Details:        fmt.Sprintf("Cell{%s} from %s", cell.Type, remoteAddr),
+			Size:           len(cell.Payload),
+			PayloadPreview: PayloadPreview(cell.Payload, 32),
 		})
 
 		response, err := n.processCell(cell, remoteAddr)
