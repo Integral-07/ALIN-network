@@ -1,0 +1,153 @@
+version: '3.8'
+
+services:
+  # Directory Server - Node discovery and registry
+  directory:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.directory
+    ports:
+      - "8080:8080"
+    command: ["-addr", ":8080", "-max-age", "60s"]
+    networks:
+      - alin-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/stats"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Entry Node 1
+  entry-1:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=entry-1
+      - NODE_TYPE=entry
+      - NODE_ADDR=:9000
+      - DIRECTORY_URL=http://directory:8080
+    ports:
+      - "9001:9000"
+    depends_on:
+      directory:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  # Entry Node 2 (for redundancy)
+  entry-2:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=entry-2
+      - NODE_TYPE=entry
+      - NODE_ADDR=:9000
+      - DIRECTORY_URL=http://directory:8080
+    ports:
+      - "9002:9000"
+    depends_on:
+      directory:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  # Relay Node 1
+  relay-1:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=relay-1
+      - NODE_TYPE=relay
+      - NODE_ADDR=:9000
+      - DIRECTORY_URL=http://directory:8080
+    ports:
+      - "9011:9000"
+    depends_on:
+      directory:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  # Relay Node 2
+  relay-2:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=relay-2
+      - NODE_TYPE=relay
+      - NODE_ADDR=:9000
+      - DIRECTORY_URL=http://directory:8080
+    ports:
+      - "9012:9000"
+    depends_on:
+      directory:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  # Exit Node 1 (with Ollama)
+  exit-1:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=exit-1
+      - NODE_TYPE=exit
+      - NODE_ADDR=:9000
+      - DIRECTORY_URL=http://directory:8080
+      - OLLAMA_URL=http://ollama:11434
+    ports:
+      - "9021:9000"
+    depends_on:
+      directory:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    networks:
+      - alin-net
+
+  # Exit Node 2 (mock, no Ollama)
+  exit-2:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=exit-2
+      - NODE_TYPE=exit
+      - NODE_ADDR=:9000
+      - DIRECTORY_URL=http://directory:8080
+    ports:
+      - "9022:9000"
+    depends_on:
+      directory:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  # Ollama LLM Server
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - alin-net
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+networks:
+  alin-net:
+    driver: bridge
+
+volumes:
+  ollama_data:

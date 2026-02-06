@@ -1,0 +1,83 @@
+############################
+# OS / Editor
+############################
+.DS_Store
+Thumbs.db
+
+.vscode/
+.idea/
+*.swp
+*.swo
+
+############################
+# Go
+############################
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Build artifacts
+/bin/
+/dist/
+/build/
+
+# Go workspace
+go.work
+go.work.sum
+
+# Coverage
+coverage.out
+coverage.*
+
+############################
+# Vue / Node.js
+############################
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build output
+dist/
+.vite/
+.cache/
+
+############################
+# Environment variables
+############################
+.env
+.env.*
+!.env.example
+
+############################
+# Docker
+############################
+docker-compose.override.yml
+
+# Local volumes
+data/
+volumes/
+
+############################
+# Logs
+############################
+*.log
+logs/
+
+############################
+# Temporary files
+############################
+tmp/
+temp/
+
+############################
+# Ollama / LLM related
+############################
+ollama_data/
+models/

@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+/* Custom theme for ALIN Network Monitor */
+@theme {
+  --color-primary: #00ff00;
+  --color-secondary: #00ffff;
+  --color-accent: #ff00ff;
+  --color-warning: #ffff00;
+  --color-error: #ff0000;
+  --color-surface: #0a0a0a;
+  --color-surface-alt: #1a1a1a;
+  --color-border: #333333;
+
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', Consolas, monospace;
+}
+
+/* Base styles */
+:root {
+  font-family: var(--font-mono), monospace;
+  line-height: 1.5;
+  font-weight: 400;
+  color-scheme: dark;
+  color: #e0e0e0;
+  background-color: var(--color-surface);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-surface);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Glow effects */
+.glow-green {
+  text-shadow: 0 0 10px var(--color-primary), 0 0 20px var(--color-primary);
+}
+
+.glow-cyan {
+  text-shadow: 0 0 10px var(--color-secondary), 0 0 20px var(--color-secondary);
+}
+
+/* Panel styling */
+.panel {
+  background-color: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.panel-header {
+  color: var(--color-secondary);
+  font-weight: bold;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Status indicators */
+.status-online {
+  color: var(--color-primary);
+}
+
+.status-offline {
+  color: var(--color-error);
+}
+
+.status-pending {
+  color: var(--color-warning);
+}
+
+/* Event type colors */
+.event-recv { color: #00ff00; }
+.event-decrypt { color: #00ffff; }
+.event-route { color: #ffff00; }
+.event-forward { color: #ff9900; }
+.event-send { color: #ff00ff; }
+.event-infer { color: #ff6600; }
+.event-error { color: #ff0000; }
+
+/* Animation */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.animate-pulse-slow {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Hex dump styling */
+.hex-dump {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: #888;
+}
+
+.hex-dump .offset {
+  color: var(--color-secondary);
+}
+
+.hex-dump .bytes {
+  color: var(--color-primary);
+}
+
+.hex-dump .ascii {
+  color: #666;
+}

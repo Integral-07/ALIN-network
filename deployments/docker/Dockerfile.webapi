@@ -1,0 +1,28 @@
+# Web API server Dockerfile
+FROM golang:1.24-alpine AS builder
+
+WORKDIR /app
+
+# Copy go.mod and go.sum
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy source code
+COPY . .
+
+# Build the webapi binary
+RUN CGO_ENABLED=0 go build -o webapi ./cmd/webapi
+
+# Final stage
+FROM alpine:latest
+
+RUN apk --no-cache add ca-certificates
+
+WORKDIR /app
+
+COPY --from=builder /app/webapi .
+
+EXPOSE 8081
+
+ENTRYPOINT ["./webapi"]
+CMD ["-addr", ":8081"]

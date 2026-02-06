@@ -1,0 +1,261 @@
+# Development compose file with Ollama
+# All services communicate via Docker network
+
+services:
+  # ============================================
+  # Infrastructure
+  # ============================================
+  directory:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.directory
+    ports:
+      - "8080:8080"
+    command: ["-addr", ":8080", "-max-age", "60s"]
+    networks:
+      - alin-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/stats"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    networks:
+      - alin-net
+    # Pull model on first run: docker compose exec ollama ollama pull llama3.2
+
+  # LLM Service - External service that exit nodes connect to
+  # This is like a website that Tor exit nodes connect to
+  llm-service:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.llm-service
+    ports:
+      - "8082:8082"
+    environment:
+      - LLM_SERVICE_ADDR=:8082
+      - OLLAMA_URL=http://ollama:11434
+      - LLM_MODEL=llama3.2
+    depends_on:
+      ollama:
+        condition: service_started
+    networks:
+      - alin-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8082/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  # ============================================
+  # ALIN Nodes
+  # ============================================
+  entry-1:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=entry-1
+      - NODE_TYPE=entry
+      - NODE_ADDR=:9000
+      - NODE_PUBLIC_ADDR=entry-1:9000
+      - NODE_HTTP_ADDR=:9100
+      - DIRECTORY_URL=http://directory:8080
+    ports:
+      - "9001:9000"
+      - "9101:9100"  # HTTP/SSE
+    depends_on:
+      directory:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  entry-2:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=entry-2
+      - NODE_TYPE=entry
+      - NODE_ADDR=:9000
+      - NODE_PUBLIC_ADDR=entry-2:9000
+      - NODE_HTTP_ADDR=:9100
+      - DIRECTORY_URL=http://directory:8080
+    ports:
+      - "9002:9000"
+      - "9102:9100"  # HTTP/SSE
+    depends_on:
+      directory:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  relay-1:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=relay-1
+      - NODE_TYPE=relay
+      - NODE_ADDR=:9000
+      - NODE_PUBLIC_ADDR=relay-1:9000
+      - NODE_HTTP_ADDR=:9100
+      - DIRECTORY_URL=http://directory:8080
+    ports:
+      - "9011:9000"
+      - "9111:9100"  # HTTP/SSE
+    depends_on:
+      directory:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  relay-2:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=relay-2
+      - NODE_TYPE=relay
+      - NODE_ADDR=:9000
+      - NODE_PUBLIC_ADDR=relay-2:9000
+      - NODE_HTTP_ADDR=:9100
+      - DIRECTORY_URL=http://directory:8080
+    ports:
+      - "9012:9000"
+      - "9112:9100"  # HTTP/SSE
+    depends_on:
+      directory:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  exit-1:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=exit-1
+      - NODE_TYPE=exit
+      - NODE_ADDR=:9000
+      - NODE_PUBLIC_ADDR=exit-1:9000
+      - NODE_HTTP_ADDR=:9100
+      - DIRECTORY_URL=http://directory:8080
+      - LLM_SERVICE_URL=http://llm-service:8082
+    ports:
+      - "9021:9000"
+      - "9121:9100"  # HTTP/SSE
+    depends_on:
+      directory:
+        condition: service_healthy
+      llm-service:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  exit-2:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.node
+    environment:
+      - NODE_ID=exit-2
+      - NODE_TYPE=exit
+      - NODE_ADDR=:9000
+      - NODE_PUBLIC_ADDR=exit-2:9000
+      - NODE_HTTP_ADDR=:9100
+      - DIRECTORY_URL=http://directory:8080
+      - LLM_SERVICE_URL=http://llm-service:8082
+    ports:
+      - "9022:9000"
+      - "9122:9100"  # HTTP/SSE
+    depends_on:
+      directory:
+        condition: service_healthy
+      llm-service:
+        condition: service_healthy
+    networks:
+      - alin-net
+
+  # ============================================
+  # Tools (run manually)
+  # ============================================
+  client:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.client
+    environment:
+      - DIRECTORY_URL=http://directory:8080
+    networks:
+      - alin-net
+    depends_on:
+      - entry-1
+      - relay-1
+      - exit-1
+    profiles:
+      - tools
+    # Usage: docker compose run --rm client -directory http://directory:8080 "Hello"
+
+  attacker:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.attacker
+    environment:
+      - DIRECTORY_URL=http://directory:8080
+    networks:
+      - alin-net
+    stdin_open: true
+    tty: true
+    depends_on:
+      - entry-1
+      - relay-1
+      - exit-1
+    profiles:
+      - tools
+    # Usage: docker compose run --rm attacker -directory http://directory:8080
+
+  # ============================================
+  # Web Dashboard
+  # ============================================
+  webapi:
+    build:
+      context: ..
+      dockerfile: deployments/docker/Dockerfile.webapi
+    ports:
+      - "8081:8081"
+    environment:
+      - DIRECTORY_URL=http://directory:8080
+    depends_on:
+      directory:
+        condition: service_healthy
+      entry-1:
+        condition: service_started
+      relay-1:
+        condition: service_started
+      exit-1:
+        condition: service_started
+    networks:
+      - alin-net
+
+  web-dashboard:
+    build:
+      context: ../web
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - webapi
+    networks:
+      - alin-net
+
+networks:
+  alin-net:
+    driver: bridge
+
+volumes:
+  ollama_data:
